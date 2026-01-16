@@ -81,23 +81,29 @@ function useLocalColumns<T extends ResizableColumnType>({
     const storage = window[persistenceType]
 
     try {
+      const processColumn = (column: T): ResizableColumnType => {
+        const localCol: ResizableColumnType = {
+          dataIndex: column.dataIndex,
+          key: column.key,
+          width: column.width,
+        }
+
+        if (isString(column.title)) {
+          localCol.title = column.title
+        }
+
+        if (column.children) {
+          localCol.children = column.children.map(processColumn)
+        }
+
+        return localCol
+      }
+
       storage.setItem(
         persistenceKey,
         JSON.stringify({
           ...JSON.parse(storage?.getItem(persistenceKey) || '{}'),
-          resizableColumns: resizableColumns.map((col) => {
-            const localCol: ResizableColumnType = {
-              dataIndex: col.dataIndex,
-              key: col.key,
-              width: col.width,
-              children: col.children,
-            }
-
-            if (isString(col.title)) {
-              localCol.title = col.title
-            }
-            return localCol
-          }),
+          resizableColumns: resizableColumns.map(processColumn),
         }),
       )
     } catch (error) {
